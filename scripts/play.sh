@@ -48,8 +48,12 @@ get_client() {
   [ -n "$(find_exe)" ] && return
   mkdir -p "$GAME" "$DL"
   if [ -n "${RO_CLIENT_SRC:-}" ]; then
-    log "Copying client from $RO_CLIENT_SRC"
-    cp -a "$RO_CLIENT_SRC"/. "$GAME"/
+    local src; src="$(cd "$RO_CLIENT_SRC" 2>/dev/null && pwd)" || die "RO_CLIENT_SRC does not exist: $RO_CLIENT_SRC"
+    case "$src/" in "$GAME/"*|"$ROOT/client/") die "RO_CLIENT_SRC must be a folder outside this repo's client/ directory (it holds the installed game, e.g. ~/Downloads/RO)";; esac
+    local found; found="$(find "$src" -maxdepth 3 -iname 'Ragnarok.exe' | head -n1)"
+    [ -n "$found" ] || die "no Ragnarok.exe found under $src (looked 3 levels deep); point RO_CLIENT_SRC at the installed client folder"
+    log "Copying client from $(dirname "$found")"
+    cp -a "$(dirname "$found")"/. "$GAME"/
   elif [ -n "${RO_CLIENT_INSTALLER:-}" ]; then
     log "Running installer inside Wine (follow the installer window, set install dir to Z:$GAME)"
     wine "$RO_CLIENT_INSTALLER"
