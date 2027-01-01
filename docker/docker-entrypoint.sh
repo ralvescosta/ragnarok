@@ -25,6 +25,16 @@ map_server_port: ${RA_DB_PORT}
 map_server_id: ${RA_DB_USER}
 map_server_pw: ${RA_DB_PASSWORD}
 map_server_db: ${RA_DB_NAME}
+ipban_db_ip: ${RA_DB_HOST}
+ipban_db_port: ${RA_DB_PORT}
+ipban_db_id: ${RA_DB_USER}
+ipban_db_pw: ${RA_DB_PASSWORD}
+ipban_db_db: ${RA_DB_NAME}
+web_server_ip: ${RA_DB_HOST}
+web_server_port: ${RA_DB_PORT}
+web_server_id: ${RA_DB_USER}
+web_server_pw: ${RA_DB_PASSWORD}
+web_server_db: ${RA_DB_NAME}
 log_db_ip: ${RA_DB_HOST}
 log_db_port: ${RA_DB_PORT}
 log_db_id: ${RA_DB_USER}
