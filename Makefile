@@ -29,8 +29,8 @@ status:
 dbshell:
 	$(DC) exec db mariadb -uroot -p$${RA_DB_ROOT_PASSWORD:-root}
 backup:
-	@mkdir -p backups/db
-	$(DC) exec -T db mariadb-dump -uroot -p$${RA_DB_ROOT_PASSWORD:-root} --databases $${RA_DB_NAME:-ragnarok} $${RA_DB_LOG_NAME:-ragnarok_logs} > backups/db/ragnarok-$$(date +%Y%m%d-%H%M%S).sql
+	@umask 077; mkdir -p backups/db
+	@umask 077; $(DC) exec -T db mariadb-dump -uroot -p$${RA_DB_ROOT_PASSWORD:-root} --databases $${RA_DB_NAME:-ragnarok} $${RA_DB_LOG_NAME:-ragnarok_logs} > backups/db/ragnarok-$$(date +%Y%m%d-%H%M%S).sql
 reset:
 	@[ "$(CONFIRM)" = "yes" ] || { echo "Run: make reset CONFIRM=yes"; exit 1; }
 	$(DC) down -v
