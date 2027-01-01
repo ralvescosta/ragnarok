@@ -4,7 +4,7 @@
 # Client source (first match wins):
 #   RO_CLIENT_SRC=/path/to/folder      folder with the already installed client (Ragnarok.exe, *.grf)
 #   RO_CLIENT_INSTALLER=/path/setup.exe  official installer, run inside Wine
-#   otherwise: official torrent (RO_TORRENT_URL), downloaded with aria2c
+#   otherwise: official torrent via magnet link (RO_TORRENT_INFOHASH), downloaded with aria2c
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,9 +13,9 @@ DL="$ROOT/client/download"
 export WINEPREFIX="$ROOT/local/wineprefix"
 export WINEARCH=win32
 export WINEDEBUG=-all
-TORRENT_URL="${RO_TORRENT_URL:-ftp://download.gravityus.com/e9fd4e17d77241a4a4d6b5239812aee85266faaf.torrent}"
-# The torrent is fetched over plaintext FTP, so its info-hash is pinned and checked before any download.
-# The default is the hash in the official file name; override it only with a hash from a trusted source.
+# Downloaded by magnet link so the BitTorrent protocol itself enforces the pinned info-hash
+# (no .torrent file is fetched over plaintext FTP). The default is the hash in the official
+# torrent file name; override only with a hash from a trusted source.
 TORRENT_INFOHASH="${RO_TORRENT_INFOHASH:-e9fd4e17d77241a4a4d6b5239812aee85266faaf}"
 
 log() { printf '\n\033[1;36m==>\033[0m %s\n' "$*"; }
@@ -54,18 +54,14 @@ get_client() {
     log "Running installer inside Wine (follow the installer window, set install dir to Z:$GAME)"
     wine "$RO_CLIENT_INSTALLER"
   else
-    log "Downloading the official client torrent"
-    curl -fsS -m 60 -o "$DL/ro.torrent" "$TORRENT_URL" \
-      || die "could not fetch the official torrent. Download the client manually from
-       https://renewal.playragnarok.com/downloads/clientdownload.aspx
+    log "Downloading the official client by magnet link (pinned info-hash)"
+    [[ "$TORRENT_INFOHASH" =~ ^[0-9a-fA-F]{40}$ ]] || die "RO_TORRENT_INFOHASH must be 40 hex characters"
+    local work; work="$(mktemp -d "$DL/dl.XXXXXX")"
+    aria2c --seed-time=0 --file-allocation=none --follow-metalink=false \
+      --enable-dht=true -d "$work" "magnet:?xt=urn:btih:${TORRENT_INFOHASH}" \
+      || die "download failed. Get the client from https://renewal.playragnarok.com/downloads/clientdownload.aspx
        then run again with RO_CLIENT_SRC=/path/to/client (or RO_CLIENT_INSTALLER=/path/setup.exe)"
-    local got; got="$(aria2c -S "$DL/ro.torrent" 2>/dev/null | awk -F': *' '/Info Hash/{print tolower($2)}')"
-    if [ "$got" != "${TORRENT_INFOHASH,,}" ]; then
-      rm -f "$DL/ro.torrent"
-      die "torrent info-hash mismatch (got '${got:-none}', expected '$TORRENT_INFOHASH'); refusing to download"
-    fi
-    aria2c --seed-time=0 --file-allocation=none -d "$DL" "$DL/ro.torrent"
-    local exe; exe="$(find "$DL" -iname 'Ragnarok.exe' | head -n1)"
+    local exe; exe="$(find "$work" -iname 'Ragnarok.exe' | head -n1)"
     [ -n "$exe" ] || die "Ragnarok.exe not found in the download; copy the client to $GAME manually"
     cp -a "$(dirname "$exe")"/. "$GAME"/
   fi
