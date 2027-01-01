@@ -2,9 +2,10 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 DC := docker compose
 
-.PHONY: help build up down restart logs status dbshell backup reset
+.PHONY: play help build up down restart logs status dbshell backup reset
 help:
 	@echo "rathena-server: local Ragnarok Online (rAthena) environment"
+	@echo "  make play     Start server, set up Wine + client, launch the game"
 	@echo "  make build    Build the server image (uses PACKETVER/RENEWAL from .env)"
 	@echo "  make up       Start MariaDB + login/char/map servers"
 	@echo "  make down     Stop (keeps database)"
@@ -14,6 +15,8 @@ help:
 	@echo "  make dbshell  MariaDB shell"
 	@echo "  make backup   Dump databases to backups/db/"
 	@echo "  make reset    DESTROY database volume (CONFIRM=yes)"
+play:
+	@./scripts/play.sh
 build:
 	$(DC) build server
 up:
