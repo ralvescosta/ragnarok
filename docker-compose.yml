@@ -1,0 +1,48 @@
+name: rathena
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: "${RA_DB_NAME:-ragnarok}"
+      MARIADB_USER: "${RA_DB_USER:-ragnarok}"
+      MARIADB_PASSWORD: "${RA_DB_PASSWORD:-ragnarok}"
+      MARIADB_ROOT_PASSWORD: "${RA_DB_ROOT_PASSWORD:-root}"
+      RA_DB_LOG_NAME: "${RA_DB_LOG_NAME:-ragnarok_logs}"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./upstream/rathena/sql-files:/sql-files:ro
+      - ./config/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  server:
+    build:
+      context: ./upstream/rathena
+      dockerfile: ../../docker/Dockerfile
+      additional_contexts:
+        scripts: ./docker
+      args:
+        PACKETVER: "${PACKETVER:-20220406}"
+        RENEWAL: "${RENEWAL:-yes}"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RA_DB_HOST: db
+      RA_DB_NAME: "${RA_DB_NAME:-ragnarok}"
+      RA_DB_LOG_NAME: "${RA_DB_LOG_NAME:-ragnarok_logs}"
+      RA_DB_USER: "${RA_DB_USER:-ragnarok}"
+      RA_DB_PASSWORD: "${RA_DB_PASSWORD:-ragnarok}"
+      RA_SERVER_IP: "${RA_SERVER_IP:-127.0.0.1}"
+      RA_SERVER_NAME: "${RA_SERVER_NAME:-LocalRO}"
+      RA_NEW_ACCOUNT: "${RA_NEW_ACCOUNT:-yes}"
+    ports:
+      - "127.0.0.1:6900:6900"
+      - "127.0.0.1:6121:6121"
+      - "127.0.0.1:5121:5121"
+volumes:
+  db-data:

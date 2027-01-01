@@ -1,0 +1,6 @@
+/local/
+/.env
+*.log
+/client/game/
+*.grf
+*.gpf

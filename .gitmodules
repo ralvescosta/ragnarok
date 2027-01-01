@@ -1,0 +1,3 @@
+[submodule "upstream/rathena"]
+	path = upstream/rathena
+	url = https://github.com/rathena/rathena.git
