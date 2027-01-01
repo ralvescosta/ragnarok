@@ -36,12 +36,12 @@ install_deps() {
 start_server() {
   log "Starting the server"
   (cd "$ROOT" && docker compose up -d --build)
-  log "Waiting for map-server to be ready (first start can take a few minutes)"
+  log "Waiting for the map server to come online (first start can take a few minutes)"
   for _ in $(seq 1 120); do
-    if (cd "$ROOT" && docker compose logs server 2>&1 | grep -q "map-server is ready"); then return; fi
+    if (cd "$ROOT" && docker compose logs server 2>&1 | grep -q "Map Server is now online"); then return; fi
     sleep 3
   done
-  die "map-server did not become ready; check: make logs"
+  die "map server did not come online; check: make logs"
 }
 
 get_client() {
